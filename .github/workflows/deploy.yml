@@ -1,0 +1,30 @@
+name: Deploy via SSH to Docker "server"
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (opcional, para testes/linters)
+        uses: actions/checkout@v4
+
+      - name: Atualizar repo no servidor (via SSH)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          script_stop: true
+          script: |
+            set -e
+            if [ ! -d "${{ secrets.DEPLOY_PATH }}/.git" ]; then
+              rm -rf "${{ secrets.DEPLOY_PATH }}"
+              git clone --depth 1 https://github.com/${{ github.repository }} "${{ secrets.DEPLOY_PATH }}"
+            else
+              git -C "${{ secrets.DEPLOY_PATH }}" fetch --prune
+              git -C "${{ secrets.DEPLOY_PATH }}" reset --hard origin/main
+            fi
